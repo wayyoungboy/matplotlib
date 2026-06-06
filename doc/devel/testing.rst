@@ -235,6 +235,41 @@ texts (labels, tick labels, etc) are not really part of what is tested, use the
 will lead to smaller figures and reduce possible issues with font mismatch on
 different platforms.
 
+Dealing with text rendering changes
+"""""""""""""""""""""""""""""""""""
+
+Text in image comparison tests is more likely to change at the pixel level than
+most other plot elements.  Text output can vary with the font file that is
+selected, the FreeType version used to rasterize it, and Matplotlib changes to
+text layout, kerning, and font fallback.  Downstream projects should therefore
+avoid treating exact text pixels as part of their public compatibility contract
+unless the test is specifically about text rendering.
+
+When a downstream image comparison test becomes unstable because of text:
+
+- Prefer a non-image assertion if the test is checking data, limits, labels,
+  artist properties, or layout state.
+- Prefer `~matplotlib.testing.decorators.check_figures_equal` when comparing two
+  ways to produce the same figure; both images are rendered in the same
+  environment, so shared text rendering changes cancel out.
+- If the text is not relevant to the behavior under test, use
+  ``remove_text=True`` or the ``text_placeholders`` fixture.
+- If the text is relevant, keep the image small and focused on the text behavior
+  being tested.  Avoid combining text assertions with unrelated visual details
+  in the same baseline image.
+- For libraries that test against multiple Matplotlib or FreeType versions, keep
+  separate baseline images for the supported rendering outputs, and remove the
+  older baselines when that support window closes.
+- A small ``tol`` can be appropriate for very small rasterization differences,
+  but it should not be the first choice for broad text layout changes.  Large
+  tolerances can hide real regressions elsewhere in the plot.
+
+Pinning fonts and rendering dependencies in continuous integration can reduce
+noise, but it does not make text pixels stable across all Matplotlib releases.
+Even intentionally bundled or project-local fonts can be affected by layout and
+kerning changes, so prefer one of the strategies above when exact text
+appearance is not the behavior under test.
+
 Testing by comparing two methods to create an image
 ^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^
 
